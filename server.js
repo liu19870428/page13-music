@@ -1,4 +1,4 @@
-// page部署版13音乐源1.1.0 MoorHost 版：静态页面 + 13音源适配层 + 同域代理
+// page部署版13音乐源1.1.1 MoorHost 版：静态页面 + 13音源适配层 + 同域代理
 // 和 Cloudflare 版 _worker.js 同一套逻辑，换成 Node 服务器跑在 MoorHost。
 // 环境变量：PORT（MoorHost 填 8080）、BACKEND_URL（后端地址，可选）、PASSWORD（服务器口令，可选）
 "use strict";
@@ -146,9 +146,14 @@ async function resolvePlayable(id, source, extra, duration, quality, br, name, a
           "&artist=" + encodeURIComponent(artist || "") + "&source=" + encodeURIComponent(source) +
           "&target=" + target + "&duration=" + encodeURIComponent(duration || "") + "&auto=1";
         const r = await backendFetch(pathname, 30000);
-        if (!r.ok) continue;
-        const sw = await r.json().catch(() => null);
-        if (!sw || !sw.id) continue;
+        let sw = r.ok ? await r.json().catch(() => null) : null;
+        if (!sw || !sw.id) {
+          /* switch_source 没匹配上时，直接去目标源搜同名歌取第一首 */
+          const found = await backendSearch([target], name + " " + (artist || ""), 1, 5).catch(() => []);
+          const hit = found.find(x => x.name === name) || found[0];
+          if (!hit) continue;
+          sw = { id: hit.id, extra: hit.extra, duration: hit.duration };
+        }
         const swExtra = typeof sw.extra === "string" ? sw.extra : JSON.stringify(sw.extra || {});
         const sub = await resolvePlayableBasic(sw.id, target, swExtra,
           String(sw.duration || duration || ""), quality, br, name, artist);

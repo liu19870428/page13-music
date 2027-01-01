@@ -228,11 +228,11 @@ body[data-palette] .hole{background:linear-gradient(135deg,var(--disc-d),var(--d
 body[data-palette] .spectrum{background:linear-gradient(180deg,var(--spec-a) 0%,var(--spec-b) 52%,var(--spec-c) 100%);border-color:var(--border)}
 body[data-palette] .spectrum i{background:linear-gradient(to top,var(--bar-1) 0%,var(--bar-2) 38%,var(--bar-3) 68%,var(--bar-4) 100%);background-size:100% var(--spec-h);background-position:center bottom;background-repeat:no-repeat;box-shadow:0 0 6px rgba(0,0,0,.1)}
 body[data-palette] .peak{background:linear-gradient(90deg,var(--bar-3),var(--bar-4))}
-body[data-palette] .song{color:#1d2440;border-color:rgba(29,36,64,.28)}
+body[data-palette] .song{color:var(--ink);border-color:rgba(29,36,64,.28)}
 body[data-palette] .song:nth-child(6n+1){background:var(--card-1)}body[data-palette] .song:nth-child(6n+2){background:var(--card-2)}
 body[data-palette] .song:nth-child(6n+3){background:var(--card-3)}body[data-palette] .song:nth-child(6n+4){background:var(--card-4)}
 body[data-palette] .song:nth-child(6n+5){background:var(--card-5)}body[data-palette] .song:nth-child(6n+6){background:var(--card-6)}
-body[data-palette] .song .a{color:rgba(29,36,64,.72)}
+body[data-palette] .song .a{color:var(--muted)}
 body[data-palette] .song.playing{outline-color:var(--accent-2)}
 body[data-palette] .favb,body[data-palette] .selb{background:rgba(255,255,255,.92);color:#5b5f7a}
 body[data-palette] .favb.on{background:var(--fav);color:#fff}
@@ -265,12 +265,12 @@ body[data-palette] #vol{accent-color:var(--accent)}
 .palettechip{flex:1;min-height:58px;padding:10px 4px;border:none;border-radius:15px;font-weight:900;font-size:14px;line-height:1.35;cursor:pointer;opacity:.58;box-shadow:inset 0 -12px 0 rgba(0,0,0,.22),0 5px 14px rgba(0,0,0,.12)}
 .palettechip small{display:block;font-size:11px;font-weight:800;opacity:.82}
 .palettechip.on{opacity:1;outline:3px solid var(--selected);transform:scale(1.03)}
-.palettechip[data-palette-choice="jelly"]{background:linear-gradient(135deg,#fff8e1 0%,#ffe7c4 58%,#222 59%,#333 100%);color:#2b2565}
-.palettechip[data-palette-choice="peach"]{background:linear-gradient(135deg,#fff1f6 0%,#ffd6e8 58%,#222 59%,#333 100%);color:#7f1d3a}
-.palettechip[data-palette-choice="mint"]{background:linear-gradient(135deg,#ecfdf5 0%,#ccfbf1 58%,#222 59%,#333 100%);color:#164e63}
-.palettechip[data-palette-choice="grape"]{background:linear-gradient(135deg,#eff6ff 0%,#e0e7ff 58%,#222 59%,#333 100%);color:#38245f}
-.palettechip[data-palette-choice="lime"]{background:linear-gradient(135deg,#f5f3ff 0%,#fae8ff 58%,#222 59%,#333 100%);color:#27420f}
-.palettechip[data-palette-choice="sunset"]{background:linear-gradient(135deg,#fdf2f8 0%,#ede9fe 58%,#222 59%,#333 100%);color:#49304d}
+.palettechip[data-palette-choice="jelly"]{background:linear-gradient(135deg,#ffedd5 0%,#ffe9e3 58%,#431407 59%,#3b0764 100%);color:#7a2d00}
+.palettechip[data-palette-choice="peach"]{background:linear-gradient(135deg,#ede9fe 0%,#d1fae5 58%,#2e1065 59%,#064e3b 100%);color:#2e1065}
+.palettechip[data-palette-choice="mint"]{background:linear-gradient(135deg,#fce7f3 0%,#ffedd5 58%,#500724 59%,#431407 100%);color:#500724}
+.palettechip[data-palette-choice="grape"]{background:linear-gradient(135deg,#e0f2fe 0%,#ccfbf1 58%,#082f49 59%,#042f2e 100%);color:#082f49}
+.palettechip[data-palette-choice="lime"]{background:linear-gradient(135deg,#f3e8ff 0%,#cffafe 58%,#3b0764 59%,#083344 100%);color:#3b0764}
+.palettechip[data-palette-choice="sunset"]{background:linear-gradient(135deg,#ecfccb 0%,#e0f2fe 58%,#1a2e05 59%,#082f49 100%);color:#1a2e05}
 
 /* 每个图标按钮都用渐变色：搜索、测速、黑白、音源、工具、歌曲操作、播放控制、设置和下载按钮 */
 body[data-palette] #themeicon{background:linear-gradient(135deg,var(--surface),var(--bg-c))}
@@ -379,16 +379,16 @@ body[data-palette] #dlcancel{background:linear-gradient(135deg,#8a93a3,#5f6878)}
 .sbdl{background:linear-gradient(135deg,#16a34a,#84cc16)}
 .sbdel{background:linear-gradient(135deg,#dc2626,#f97316)}
 .sbcancel{width:100%;margin-top:10px;background:linear-gradient(135deg,#94a3b8,#cbd5e1);color:#334155}
-.palettechip[data-palette-choice="jelly"]{background:linear-gradient(135deg,#feefcc 0%,#f3ff99 58%,#342709 59%,#374110 100%);color:#6c5113}
-.palettechip[data-palette-choice="peach"]{background:linear-gradient(135deg,#fecce1 0%,#ff9999 58%,#34091b 59%,#411410 100%);color:#6c1338}
-.palettechip[data-palette-choice="mint"]{background:linear-gradient(135deg,#ccfeee 0%,#99f6ff 58%,#093425 59%,#103941 100%);color:#136c4e}
-.palettechip[data-palette-choice="grape"]{background:linear-gradient(135deg,#ccdefe 0%,#9e99ff 58%,#091834 59%,#161041 100%);color:#13336c}
-.palettechip[data-palette-choice="lime"]{background:linear-gradient(135deg,#e1ccfe 0%,#ed99ff 58%,#1b0934 59%,#3d1041 100%);color:#38136c}
-.palettechip[data-palette-choice="sunset"]{background:linear-gradient(135deg,#feccef 0%,#ff99b5 58%,#340927 59%,#41101a 100%);color:#6c1351}
-.palettechip[data-palette-choice="citrus"]{background:linear-gradient(135deg,#e1fecc 0%,#99ff99 58%,#1b3409 59%,#104114 100%);color:#386c13}
-.palettechip[data-palette-choice="oolong"]{background:linear-gradient(135deg,#fee1cc 0%,#ffee99 58%,#341b09 59%,#413d10 100%);color:#6c3813}
-.palettechip[data-palette-choice="seasalt"]{background:linear-gradient(135deg,#ccf6fe 0%,#99c3ff 58%,#092c34 59%,#102041 100%);color:#135d6c}
-.palettechip[data-palette-choice="caramel"]{background:linear-gradient(135deg,#fee5cc 0%,#fff699 58%,#341e09 59%,#414110 100%);color:#6c3f13}
+.palettechip[data-palette-choice="jelly"]{background:linear-gradient(135deg,#ffedd5 0%,#ffe9e3 58%,#431407 59%,#3b0764 100%);color:#7a2d00}
+.palettechip[data-palette-choice="peach"]{background:linear-gradient(135deg,#ede9fe 0%,#d1fae5 58%,#2e1065 59%,#064e3b 100%);color:#2e1065}
+.palettechip[data-palette-choice="mint"]{background:linear-gradient(135deg,#fce7f3 0%,#ffedd5 58%,#500724 59%,#431407 100%);color:#500724}
+.palettechip[data-palette-choice="grape"]{background:linear-gradient(135deg,#e0f2fe 0%,#ccfbf1 58%,#082f49 59%,#042f2e 100%);color:#082f49}
+.palettechip[data-palette-choice="lime"]{background:linear-gradient(135deg,#f3e8ff 0%,#cffafe 58%,#3b0764 59%,#083344 100%);color:#3b0764}
+.palettechip[data-palette-choice="sunset"]{background:linear-gradient(135deg,#ecfccb 0%,#e0f2fe 58%,#1a2e05 59%,#082f49 100%);color:#1a2e05}
+.palettechip[data-palette-choice="citrus"]{background:linear-gradient(135deg,#ffedd5 0%,#e0f2fe 58%,#1e1b4b 59%,#7c2d12 100%);color:#431407}
+.palettechip[data-palette-choice="oolong"]{background:linear-gradient(135deg,#fef9c3 0%,#ffedd5 58%,#422006 59%,#3b0764 100%);color:#422006}
+.palettechip[data-palette-choice="seasalt"]{background:linear-gradient(135deg,#fce7f3 0%,#ede9fe 58%,#500724 59%,#082f49 100%);color:#500724}
+.palettechip[data-palette-choice="caramel"]{background:linear-gradient(135deg,#dbeafe 0%,#ede9fe 58%,#172554 59%,#431407 100%);color:#172554}
 /* 10套靓丽配色:背景气泡层,按钮/律动随方案 */
 body::before{content:"";position:fixed;inset:0;pointer-events:none;z-index:0;
  background:
@@ -528,6 +528,27 @@ body[data-palette="caramel"]{--g-ne-a:#ea580c;--g-ne-b:#e11d48;--g-joox-a:#7c3ae
 @media (min-width:900px){.sources{grid-template-columns:repeat(13,1fr)!important}.src{font-size:14px}}
 /* 5.6：律动框10套配色统一纯白背景，框线和律动条保留各套颜色 */
 body[data-palette] .spectrum{background:linear-gradient(180deg,var(--spec-a),var(--spec-b) 52%,var(--spec-c))!important;border-color:var(--border)!important}
+
+/* 1.1.1：顶部按钮每个颜色都不同 */
+.src[data-s=netease]{background:linear-gradient(115deg,#e11d48,#f472b6)!important}
+.src[data-s=qq]{background:linear-gradient(115deg,#0284c7,#38bdf8)!important}
+.src[data-s=kugou]{background:linear-gradient(115deg,#16a34a,#4ade80)!important}
+.src[data-s=kuwo]{background:linear-gradient(115deg,#d97706,#fbbf24)!important}
+.src[data-s=migu]{background:linear-gradient(115deg,#db2777,#fb7185)!important}
+.src[data-s=qianqian]{background:linear-gradient(115deg,#7c3aed,#a78bfa)!important}
+.src[data-s=soda]{background:linear-gradient(115deg,#0891b2,#22d3ee)!important}
+.src[data-s=apple]{background:linear-gradient(115deg,#334155,#94a3b8)!important}
+.src[data-s=spotify]{background:linear-gradient(115deg,#15803d,#22c55e)!important}
+.src[data-s=fivesing]{background:linear-gradient(115deg,#ea580c,#fb923c)!important}
+.src[data-s=jamendo]{background:linear-gradient(115deg,#9333ea,#e879f9)!important}
+.src[data-s=joox]{background:linear-gradient(115deg,#0d9488,#2dd4bf)!important}
+.src[data-s=bilibili]{background:linear-gradient(115deg,#2563eb,#60a5fa)!important}
+#radarbtn{background:linear-gradient(115deg,#65a30d,#a3e635)!important}
+#queuebtn{background:linear-gradient(115deg,#0369a1,#0ea5e9)!important}
+#favbtn{background:linear-gradient(115deg,#be123c,#fb7185)!important}
+#setbtn{background:linear-gradient(115deg,#6d28d9,#c084fc)!important}
+body.dark[data-palette] .song{color:var(--ink)!important}
+body.dark[data-palette] .song .a{color:var(--muted)!important}
 </style></head>
 <body>
 <script>try{var _s=JSON.parse(localStorage.getItem("mymusic.settings")||"null");document.body.dataset.palette=(_s&&["jelly","peach","mint","grape","lime","sunset","citrus","oolong","seasalt","caramel"].includes(_s.palette))?_s.palette:"sunset";if(_s?_s.dark:(window.matchMedia&&matchMedia("(prefers-color-scheme: dark)").matches))document.body.classList.add("dark");}catch(e){document.body.dataset.palette="sunset";}</script>
@@ -591,7 +612,7 @@ body[data-palette] .spectrum{background:linear-gradient(180deg,var(--spec-a),var
 <div id="listhead"><div id="listtitle">歌曲</div></div>
 <div id="list"></div>
 <button id="morebtn">加载更多</button>
-<footer>13个直连音源（后端 MoorHost），仅供学习交流，请支持正版音乐<br>版本 page部署版13音乐源1.1.0</footer>
+<footer>13个直连音源（后端 MoorHost），仅供学习交流，请支持正版音乐<br>版本 page部署版13音乐源1.1.1</footer>
 </div>
 <div id="songboxwrap"><div class="songbox">
 <div id="sbtitle"></div><div id="sbartist"></div>
