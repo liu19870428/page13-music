@@ -1,6 +1,6 @@
 /* 我的音乐 Service Worker：让页面可加到主屏（PWA），离线能打开界面。
    音乐和接口请求不缓存，全部走网络，后台/锁屏播放不受影响。 */
-const CACHE = "mymusic-13src-1.0.0";
+const CACHE = "mymusic-13src-1.1.0";
 const SHELL = ["./", "index.html", "manifest.json", "icon-192.png", "icon-512.png", "favicon.ico"];
 
 self.addEventListener("install", (e) => {

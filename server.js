@@ -1,4 +1,4 @@
-// page部署版13音乐源1.0.0 MoorHost 版：静态页面 + 13音源适配层 + 同域代理
+// page部署版13音乐源1.1.0 MoorHost 版：静态页面 + 13音源适配层 + 同域代理
 // 和 Cloudflare 版 _worker.js 同一套逻辑，换成 Node 服务器跑在 MoorHost。
 // 环境变量：PORT（MoorHost 填 8080）、BACKEND_URL（后端地址，可选）、PASSWORD（服务器口令，可选）
 "use strict";
@@ -53,22 +53,124 @@ function parseSongCards(html, fallbackSource) {
   }
   return out;
 }
-async function backendFetch(pathname, timeoutMs) {
+async function backendFetch(pathname, timeoutMs, extraHeaders) {
   const ctl = new AbortController();
   const t = setTimeout(() => ctl.abort(), timeoutMs || 60000);
   try {
     return await fetch(backendBase() + pathname, {
       signal: ctl.signal,
-      headers: { "User-Agent": "Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 Chrome/120 Mobile Safari/537.36" },
+      headers: { "User-Agent": "Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 Chrome/120 Mobile Safari/537.36",
+        ...(extraHeaders || {}) },
     });
   } finally { clearTimeout(t); }
 }
-async function backendSearch(source, q, page, count) {
-  const pathname = "/music/search?q=" + encodeURIComponent(q) + "&type=song&sources=" +
-    encodeURIComponent(source) + "&page=" + page + "&page_size=" + count;
+async function backendSearch(sources, q, page, count) {
+  const list = (Array.isArray(sources) ? sources : [sources]).filter(x => SOURCES13.includes(x));
+  const pathname = "/music/search?q=" + encodeURIComponent(q) + "&type=song" +
+    list.map(x => "&sources=" + encodeURIComponent(x)).join("") +
+    "&page=" + page + "&page_size=" + count;
   const r = await backendFetch(pathname, 90000);
   if (!r.ok) throw new Error("backend search " + r.status);
-  return parseSongCards(await r.text(), source);
+  return parseSongCards(await r.text(), list[0] || "netease");
+}
+/* 拿直链：先 inspect 验证直链；拿不到再试后端 stream 中转（Apple 等 inspect 失败但 stream 能播）；
+   还不行就照 go-music-dl 的 switch_source 逻辑，自动换到能播的源找同一首歌。 */
+async function inspectSong(id, source, extra, duration, quality) {
+  let pathname = "/music/inspect?id=" + encodeURIComponent(id) + "&source=" +
+    encodeURIComponent(source) + "&quality=" + quality;
+  if (extra) pathname += "&extra=" + encodeURIComponent(extra);
+  if (duration) pathname += "&duration=" + encodeURIComponent(duration);
+  let j = null;
+  for (let attempt = 0; attempt < 2; attempt++) {
+    const r = await backendFetch(pathname, 60000);
+    j = await r.json().catch(() => null);
+    if (j && (j.valid || !j.retryable)) break;
+    await new Promise(r2 => setTimeout(r2, Math.min(3000, (j && j.retry_after_ms) || 1500)));
+  }
+  return j;
+}
+function streamPath(id, source, extra, duration, name, artist) {
+  let pathname = "/music/download?id=" + encodeURIComponent(id) + "&source=" +
+    encodeURIComponent(source) + "&stream=1";
+  if (name) pathname += "&name=" + encodeURIComponent(name);
+  if (artist) pathname += "&artist=" + encodeURIComponent(artist);
+  if (extra) pathname += "&extra=" + encodeURIComponent(extra);
+  if (duration) pathname += "&duration=" + encodeURIComponent(duration);
+  return pathname;
+}
+async function streamCheck(id, source, extra, duration, name, artist) {
+  try {
+    const r = await backendFetch(streamPath(id, source, extra, duration, name, artist),
+      60000, { Range: "bytes=0-1" });
+    const ct = (r.headers.get("content-type") || "").toLowerCase();
+    let size = 0;
+    const cr = r.headers.get("content-range") || "";
+    const m = cr.match(/\/(\d+)$/);
+    if (m) size = parseInt(m[1], 10);
+    else size = parseInt(r.headers.get("content-length") || "0", 10) || 0;
+    const ok = (r.status === 200 || r.status === 206) &&
+      (ct.startsWith("audio/") || ct.includes("octet-stream"));
+    if (r.body) { try { await r.body.cancel(); } catch {} }
+    return ok ? size : 0;
+  } catch { return 0; }
+}
+function sameOriginStreamUrl(id, source, extra, duration, name, artist, br) {
+  let u = "/api/music?types=stream&id=" + encodeURIComponent(id) + "&source=" +
+    encodeURIComponent(source) + "&br=" + encodeURIComponent(br || "320");
+  if (name) u += "&name=" + encodeURIComponent(name);
+  if (artist) u += "&artist=" + encodeURIComponent(artist);
+  if (extra) u += "&extra=" + encodeURIComponent(extra);
+  if (duration) u += "&duration=" + encodeURIComponent(duration);
+  return u;
+}
+const SWITCH_TARGETS = ["netease", "bilibili", "joox", "fivesing", "apple"];
+async function resolvePlayable(id, source, extra, duration, quality, br, name, artist) {
+  const j = await inspectSong(id, source, extra, duration, quality);
+  if (j && j.valid && j.url && !j.preview_only) {
+    return { url: String(j.url).replace(/^http:/, "https:"), size: parseSizeBytes(j.size),
+      bitrate: j.bitrate || "", preview_only: false, source };
+  }
+  if (j && j.preview_only) return { url: "", size: parseSizeBytes(j.size), preview_only: true, source };
+  if (source !== "spotify" && source !== "soda") {
+    const size = await streamCheck(id, source, extra, duration, name, artist);
+    if (size > 200 * 1024) {
+      return { url: sameOriginStreamUrl(id, source, extra, duration, name, artist, br),
+        size, bitrate: "", preview_only: false, source };
+    }
+  }
+  if (name) {
+    for (const target of SWITCH_TARGETS) {
+      if (target === source) continue;
+      try {
+        const pathname = "/music/switch_source?name=" + encodeURIComponent(name) +
+          "&artist=" + encodeURIComponent(artist || "") + "&source=" + encodeURIComponent(source) +
+          "&target=" + target + "&duration=" + encodeURIComponent(duration || "") + "&auto=1";
+        const r = await backendFetch(pathname, 30000);
+        if (!r.ok) continue;
+        const sw = await r.json().catch(() => null);
+        if (!sw || !sw.id) continue;
+        const swExtra = typeof sw.extra === "string" ? sw.extra : JSON.stringify(sw.extra || {});
+        const sub = await resolvePlayableBasic(sw.id, target, swExtra,
+          String(sw.duration || duration || ""), quality, br, name, artist);
+        if (sub && sub.url) return { ...sub, switched_from: source };
+      } catch {}
+    }
+  }
+  return { url: "", size: 0, preview_only: source === "spotify" || source === "soda", source };
+}
+async function resolvePlayableBasic(id, source, extra, duration, quality, br, name, artist) {
+  const j = await inspectSong(id, source, extra, duration, quality);
+  if (j && j.valid && j.url && !j.preview_only) {
+    return { url: String(j.url).replace(/^http:/, "https:"), size: parseSizeBytes(j.size),
+      bitrate: j.bitrate || "", preview_only: false, source };
+  }
+  if (j && j.preview_only) return null;
+  const size = await streamCheck(id, source, extra, duration, name, artist);
+  if (size > 200 * 1024) {
+    return { url: sameOriginStreamUrl(id, source, extra, duration, name, artist, br),
+      size, bitrate: "", preview_only: false, source };
+  }
+  return null;
 }
 function parseSizeBytes(sizeStr) {
   const m = String(sizeStr || "").match(/([\d.]+)\s*(KB|MB|GB|B)/i);
@@ -95,39 +197,58 @@ function readBody(req) {
   });
 }
 
-async function handleMusic(url, res) {
+async function handleMusic(url, req, res) {
   const type = url.searchParams.get("types") || "";
   const source = (url.searchParams.get("source") || "netease").toLowerCase();
   try {
     if (type === "search") {
-      if (!SOURCES13.includes(source)) return sendJson(res, []);
+      const list = source.split(",").map(x => x.trim()).filter(x => SOURCES13.includes(x));
+      if (!list.length) return sendJson(res, []);
       const q = url.searchParams.get("name") || "";
       const page = Math.max(1, parseInt(url.searchParams.get("pages") || "1", 10) || 1);
       const count = Math.min(50, Math.max(1, parseInt(url.searchParams.get("count") || "20", 10) || 20));
-      const songs = await backendSearch(source, q, page, count);
+      const songs = await backendSearch(list, q, page, count);
       return sendJson(res, songs, 200, { "Cache-Control": "public, s-maxage=300" });
+    }
+    if (type === "stream") {
+      const id = url.searchParams.get("id") || "";
+      const pathname = streamPath(id, source, url.searchParams.get("extra") || "",
+        url.searchParams.get("duration") || "", url.searchParams.get("name") || "",
+        url.searchParams.get("artist") || "");
+      const headers = {};
+      if (req.headers.range) headers.Range = req.headers.range;
+      if (req.headers["if-range"]) headers["If-Range"] = req.headers["if-range"];
+      const r = await backendFetch(pathname, 120000, headers);
+      const h = { "Access-Control-Allow-Origin": "*", "Cache-Control": "no-store" };
+      for (const k of ["content-type", "content-length", "content-range", "etag", "last-modified"]) {
+        const v = r.headers.get(k);
+        if (v) h[k] = v;
+      }
+      if (r.status === 206 || (r.headers.get("accept-ranges") || "").includes("bytes"))
+        h["accept-ranges"] = "bytes";
+      res.writeHead(r.status, h);
+      if (req.method === "HEAD" || !r.body) return res.end();
+      const reader = r.body.getReader();
+      (async () => {
+        try {
+          for (;;) {
+            const { done, value } = await reader.read();
+            if (done) break;
+            if (!res.write(Buffer.from(value))) await new Promise(r2 => res.once("drain", r2));
+          }
+        } catch {}
+        res.end();
+      })();
+      return;
     }
     if (type === "url") {
       const id = url.searchParams.get("id") || "";
-      const quality = QUALITY_MAP[url.searchParams.get("br") || "128"] || "standard";
-      let pathname = "/music/inspect?id=" + encodeURIComponent(id) + "&source=" +
-        encodeURIComponent(source) + "&quality=" + quality;
-      const extra = url.searchParams.get("extra") || "";
-      const duration = url.searchParams.get("duration") || "";
-      if (extra) pathname += "&extra=" + encodeURIComponent(extra);
-      if (duration) pathname += "&duration=" + encodeURIComponent(duration);
-      let j = null;
-      for (let attempt = 0; attempt < 3; attempt++) {
-        const r = await backendFetch(pathname, 90000);
-        j = await r.json().catch(() => null);
-        if (j && (j.valid || !j.retryable)) break;
-        await new Promise(r2 => setTimeout(r2, Math.min(3000, (j && j.retry_after_ms) || 1500)));
-      }
-      if (!j || !j.valid || !j.url) return sendJson(res, { url: "", size: 0, preview_only: !!(j && j.preview_only) });
-      if (j.preview_only) return sendJson(res, { url: "", size: parseSizeBytes(j.size), preview_only: true });
-      return sendJson(res, { url: String(j.url).replace(/^http:/, "https:"),
-        size: parseSizeBytes(j.size), bitrate: j.bitrate || "", preview_only: false },
-        200, { "Cache-Control": "no-store" });
+      const br = url.searchParams.get("br") || "128";
+      const quality = QUALITY_MAP[br] || "standard";
+      const out = await resolvePlayable(id, source, url.searchParams.get("extra") || "",
+        url.searchParams.get("duration") || "", quality, br,
+        url.searchParams.get("name") || "", url.searchParams.get("artist") || "");
+      return sendJson(res, out, 200, { "Cache-Control": "no-store" });
     }
     if (type === "lyric") {
       const id = url.searchParams.get("id") || "";
@@ -252,7 +373,7 @@ const server = http.createServer(async (req, res) => {
     }
     if (pathname.endsWith("/api/music") || pathname.endsWith("/proxy")) {
       if (!isLoggedIn(req)) return sendJson(res, { error: "Unauthorized", message: "Login required" }, 401);
-      return pathname.endsWith("/api/music") ? handleMusic(url, res) : handleProxy(url, req, res);
+      return pathname.endsWith("/api/music") ? handleMusic(url, req, res) : handleProxy(url, req, res);
     }
     // 静态文件
     let file = pathname === "/" ? "/index.html" : pathname;
